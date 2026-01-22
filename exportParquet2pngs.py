@@ -4,14 +4,15 @@ from typing import Optional
 
 # Set this to the parquet file name placed in this folder.
 # If left as None, the script will auto-detect the first .parquet file here.
-PARQUET_FILE = r"\\abtvdfs2.de.bosch.com\ismdfs\ilm\abt\IMS\Platform\999_Transfer_deletedAll4Weeks\tmp\sequence_id=20260115T162937\sensor_device_id=omc_toybev3ohc_image_raw_1\omc_toybev3ohc_image_raw_1.snappy.parquet"  # or set to None to auto-detect
+#ohc/a1/a2
+PARQUET_FILE = r"\\abtvdfs2.de.bosch.com\ismdfs\ilm\abt\IMS\Platform\30_Pretest\toyotaBEV3\SyncLEDDir\extracted\sequence_id=20260121T152032\sensor_device_id=omc_toybev3a1_image_raw_1\omc_toybev3a1_image_raw_1.snappy.parquet"  # or set to None to auto-detect
 # Number of rows to preview; set to 0 to avoid printing any data
 HEAD_N = 0
 # Analyze the first row's data payload without dumping large content
 ANALYZE_DATA = True
 # Export all frames in `data` column to PNG files under subfolder
 EXPORT_FRAMES = True
-EXPORT_DIR = "omc_toybev3ohc"
+EXPORT_DIR = "omc_toybev3a1"
 EXPORT_LIMIT: Optional[int] = None  # e.g., 100 to stop after N saved frames
 
 # Note: filenames use a sequential image_id (0,1,2,...) plus timestamp

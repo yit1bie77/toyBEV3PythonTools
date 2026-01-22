@@ -1,0 +1,26 @@
+{
+	"omc_toybev3ohc":{
+		"rel_path":"ohc",
+		"pixel_x" : 1505,
+		"pixel_y" : 559,
+		"brightness": 200,
+		"type":"image",
+		"ref":true
+	},
+	"omc_toybev3a1":{
+		"rel_path":"a1",
+		"pixel_x" : 1542,
+		"pixel_y" : 1084,
+		"brightness": 200,
+		"type":"image",
+		"ref":false
+	},
+	"omc_toybev3a2":{
+		"rel_path":"a2",
+		"pixel_x" : 1250,
+		"pixel_y" : 1106,
+		"brightness": 200,
+		"type":"image",
+		"ref":false
+	}
+}
