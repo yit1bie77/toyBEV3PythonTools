@@ -120,10 +120,14 @@ def main(args):
                 temp.append(f"diff between {cam} to {ref_key} [ms]")
             # Differences between non-ref cams (pairwise)
             if len(others) >= 2:
-                for i in range(len(others)):
-                    for j in range(i + 1, len(others)):
-                        a, b = others[i], others[j]
-                        temp.append(f"diff between {a} to {b} [ms]")
+                # Special-case: ensure last column is 'a2 - a1' in header order
+                if len(others) == 2 and {"toybev3a1", "toybev3a2"}.issubset(set(others)):
+                    temp.append("diff between toybev3a2 to toybev3a1 [ms]")
+                else:
+                    for i in range(len(others)):
+                        for j in range(i + 1, len(others)):
+                            a, b = others[i], others[j]
+                            temp.append(f"diff between {a} to {b} [ms]")
             writer.writerow(temp)
 
             tol_ns = 450_000_000  # 0.45s tolerance for matching
@@ -141,11 +145,17 @@ def main(args):
                     row.append(((val - ref_ns) / 1e6) if val is not None else "")
                 # Pairwise differences between others
                 if len(others) >= 2:
-                    for i in range(len(others)):
-                        for j in range(i + 1, len(others)):
-                            a, b = others[i], others[j]
-                            va, vb = matched.get(a), matched.get(b)
-                            row.append(((va - vb) / 1e6) if va is not None and vb is not None else "")
+                    # Special-case: compute a2 - a1 (positive expected) as the last column
+                    if len(others) == 2 and {"toybev3a1", "toybev3a2"}.issubset(set(others)):
+                        va = matched.get("toybev3a1")
+                        vb = matched.get("toybev3a2")
+                        row.append(((vb - va) / 1e6) if va is not None and vb is not None else "")
+                    else:
+                        for i in range(len(others)):
+                            for j in range(i + 1, len(others)):
+                                a, b = others[i], others[j]
+                                va, vb = matched.get(a), matched.get(b)
+                                row.append(((va - vb) / 1e6) if va is not None and vb is not None else "")
                 writer.writerow(row)
             print(f"[done] Wrote CSV to {args.outputpath}")
 
