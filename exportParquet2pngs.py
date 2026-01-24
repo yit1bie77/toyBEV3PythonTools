@@ -5,14 +5,13 @@ from typing import Optional
 # Set this to the parquet file name placed in this folder.
 # If left as None, the script will auto-detect the first .parquet file here.
 #ohc/a1/a2
-PARQUET_FILE = r"\\abtvdfs2.de.bosch.com\ismdfs\ilm\abt\IMS\Platform\30_Pretest\toyotaBEV3\SyncLEDDir\extracted\sequence_id=20260121T152032\sensor_device_id=omc_toybev3a1_image_raw_1\omc_toybev3a1_image_raw_1.snappy.parquet"  # or set to None to auto-detect
+PARQUET_FILE = r"\\abtvdfs2.de.bosch.com\ismdfs\ilm\abt\IMS\Platform\30_Pretest\toyotaBEV3\SyncLEDDir\extracted\sequence_id=20260122T181901"  # Can be a folder (scan recursively) or a single .parquet path
 # Number of rows to preview; set to 0 to avoid printing any data
 HEAD_N = 0
 # Analyze the first row's data payload without dumping large content
 ANALYZE_DATA = True
-# Export all frames in `data` column to PNG files under subfolder
+# Export all frames in `data` column to PNG files under per-parquet subfolder
 EXPORT_FRAMES = True
-EXPORT_DIR = "omc_toybev3a1"
 EXPORT_LIMIT: Optional[int] = None  # e.g., 100 to stop after N saved frames
 
 # Note: filenames use a sequential image_id (0,1,2,...) plus timestamp
@@ -26,6 +25,29 @@ def _find_local_parquet(folder: str) -> str:
 		if name.lower().endswith(".parquet"):
 			return os.path.join(folder, name)
 	return ""
+
+
+def _iter_parquet_files(path: str):
+	"""Yield absolute paths to all .parquet files. If `path` is a file, yield it; if directory, walk recursively."""
+	if os.path.isfile(path) and path.lower().endswith(".parquet"):
+		yield path
+		return
+	if os.path.isdir(path):
+		for root, dirs, files in os.walk(path):
+			for f in files:
+				if f.lower().endswith(".parquet"):
+					yield os.path.join(root, f)
+
+
+def _export_subfolder_name(parquet_filename: str) -> str:
+	"""Return subfolder name derived from parquet filename: take the part between first '_' and second '_'.
+	Example: 'omc_toybev3a1_image_raw_1.snappy.parquet' -> 'toybev3a1'. Fallback to 'exports'.
+	"""
+	base = os.path.basename(parquet_filename)
+	parts = base.split("_")
+	if len(parts) >= 2 and parts[1]:
+		return parts[1]
+	return "exports"
 
 
 
@@ -293,27 +315,41 @@ def _print_file_summary(pf):
 
 def main():
 	folder = os.path.dirname(os.path.abspath(__file__))
-	path = _find_local_parquet(folder)
+	start_path = _find_local_parquet(folder)
 
-	if not path:
-		print("Error: No .parquet file found in this folder. Set PARQUET_FILE or place a file here.", file=sys.stderr)
+	if not start_path:
+		print("Error: No .parquet file or scan folder found. Set PARQUET_FILE or place a file here.", file=sys.stderr)
 		sys.exit(1)
-	if not os.path.exists(path):
-		print(f"Error: File not found: {path}", file=sys.stderr)
+	if not os.path.exists(start_path):
+		print(f"Error: Path not found: {start_path}", file=sys.stderr)
 		sys.exit(1)
 
-	print("File:", os.path.basename(path))
-	try:
-		size = os.path.getsize(path)
-		print("Size:", f"{size:,}", "bytes")
-	except Exception:
-		pass
+	# Iterate all parquet files
+	files = list(_iter_parquet_files(start_path))
+	if not files:
+		print(f"No .parquet files found under: {start_path}")
+		sys.exit(1)
 
-	# Prefer pyarrow for light-touch schema and head reading
 	try:
 		import pyarrow.parquet as pq
+	except ImportError:
+		print("Error: pyarrow is required. Install with: pip install pyarrow", file=sys.stderr)
+		sys.exit(1)
 
-		pf = pq.ParquetFile(path)
+	for path in files:
+		print("File:", os.path.basename(path))
+		try:
+			size = os.path.getsize(path)
+			print("Size:", f"{size:,}", "bytes")
+		except Exception:
+			pass
+
+		try:
+			pf = pq.ParquetFile(path)
+		except Exception as e:
+			print(f"Warning: failed to open parquet {path}: {e}")
+			continue
+
 		_print_file_summary(pf)
 		print()
 		_print_schema_pyarrow(pf)
@@ -326,8 +362,9 @@ def main():
 
 		if EXPORT_FRAMES:
 			print()
-			# Save under a subfolder next to the parquet file, using the EXPORT_DIR variable name
-			out_folder = os.path.join(os.path.dirname(path), EXPORT_DIR)
+			# Save under '<parquet_dir>/<segment>' where segment is between first '_' and second '_'
+			segment = _export_subfolder_name(path)
+			out_folder = os.path.join(os.path.dirname(path), segment)
 			print(f"Exporting images to: {out_folder}")
 			_export_frames_pyarrow(pf, out_folder, EXPORT_LIMIT)
 
@@ -343,41 +380,6 @@ def main():
 				print(df.to_string(index=False))
 			except Exception as e:
 				print("Warning: failed to preview via pyarrow:", e, file=sys.stderr)
-		return
-	except ImportError:
-		pass
-
-	# Fallback: pandas + installed engine (pyarrow/fastparquet)
-	try:
-		import pandas as pd
-		try:
-			df = pd.read_parquet(path, engine="pyarrow")
-		except Exception:
-			df = pd.read_parquet(path, engine="fastparquet")
-
-		print("Summary (from pandas):")
-		print(f" - Rows: {len(df):,}")
-		print(f" - Columns: {len(df.columns)}")
-		print()
-		print("Schema (from pandas dtypes):")
-		for c, dt in df.dtypes.items():
-			print(f" - {c}: {dt}")
-
-        # No data preview by default; uncomment below to preview
-        # if HEAD_N and HEAD_N > 0:
-        # 	print()
-        # 	print(f"Head ({min(HEAD_N, len(df))} rows):")
-        # 	print(df.head(HEAD_N).to_string(index=False))
-	except ImportError:
-		print("Error: Neither pyarrow nor a pandas parquet engine is installed.")
-		print("Install one of the following:")
-		print("  pip install pyarrow")
-		print("  # or")
-		print("  pip install fastparquet")
-		sys.exit(1)
-	except Exception as e:
-		print("Error reading parquet:", e, file=sys.stderr)
-		sys.exit(1)
 
 
 if __name__ == "__main__":

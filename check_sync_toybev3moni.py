@@ -84,6 +84,7 @@ def main(args):
 
             cam_type = conf.get("type", "image")
             full_path = _resolve_cam_folder(path_to_files, cam, conf)
+            print(f"[info] Resolved path for {cam}: {full_path if full_path else '(not found)'}")
             if cam_type == "image" and os.path.isdir(full_path):
                 px = int(conf.get('pixel_x', 0))
                 py = int(conf.get('pixel_y', 0))
@@ -100,12 +101,18 @@ def main(args):
 
             if timestamps_temp:
                 timestamps[cam] = timestamps_temp
+                print(f"[info] {cam}: LED hits collected = {len(timestamps_temp)}")
+            else:
+                print(f"[warn] {cam}: No LED hits collected")
 
         with open(args.outputpath, 'w', newline='') as file:
             writer = csv.writer(file, delimiter=';')
             # Header: ref timestamp, other timestamps, then pairwise diffs
             temp = [f"{ref_key} Timestamp [ns]"]
             others = [c for c in cams if c != ref_key]
+            print(f"[info] Reference camera: {ref_key}")
+            for cam in cams:
+                print(f"[info] {cam}: hits={len(timestamps.get(cam, []))}")
             for cam in others:
                 temp.append(f"{cam} Timestamp [ns]")
             # Differences: other vs ref
@@ -140,6 +147,7 @@ def main(args):
                             va, vb = matched.get(a), matched.get(b)
                             row.append(((va - vb) / 1e6) if va is not None and vb is not None else "")
                 writer.writerow(row)
+            print(f"[done] Wrote CSV to {args.outputpath}")
 
     else:
         # First, show matching overview across cameras
@@ -312,11 +320,13 @@ def get_timestamps_from_db3(db3_file):
 
 
 def get_timestamps_from_images(path_to_dfc_images, pixel_roi, bright_threshold):
-    """Retrieve timestamps from images where ROI brightness exceeds a threshold.
+    """Retrieve timestamps from images where single-pixel brightness exceeds a threshold.
     Files are sorted by framecount parsed from filename: 'framecount_timestamp'.
+    Uses brightness at (pixel_x, pixel_y) to match debug behavior.
     """
     timestamps = []
     files = _list_sorted_pngs_by_framecount(path_to_dfc_images)
+    print(f"[scan] {path_to_dfc_images}: found {len(files)} PNGs (sorted by framecount)")
 
     # Optional frame range (inclusive indices)
     start_frame = 0
@@ -325,19 +335,18 @@ def get_timestamps_from_images(path_to_dfc_images, pixel_roi, bright_threshold):
     for i, file in enumerate(files):
         if i < start_frame or i > end_frame:
             continue
-        img = cv2.imread(os.path.join(path_to_dfc_images, file), cv2.IMREAD_GRAYSCALE)
+        img_path = os.path.join(path_to_dfc_images, file)
+        img = cv2.imread(img_path, cv2.IMREAD_GRAYSCALE)
         if img is None:
             print(f"Warning: Could not read image {file}")
             continue
         x, y, w, h = pixel_roi
         ih, iw = img.shape[:2]
-        x0, y0 = max(0, x), max(0, y)
-        x1, y1 = min(iw, x + w), min(ih, y + h)
-        roi = img[y0:y1, x0:x1]
-        if roi.size == 0:
+        # Single-pixel brightness (same as debug)
+        if not (0 <= x < iw and 0 <= y < ih):
             continue
-        avg_brightness = float(np.mean(roi))
-        if avg_brightness > bright_threshold:
+        brightness_value = int(img[y, x])
+        if brightness_value > bright_threshold:
             # Expect filenames like '<framecount>_<timestamp_ns>.png'
             parts = file.split("_")
             if len(parts) >= 2:
@@ -350,9 +359,12 @@ def get_timestamps_from_images(path_to_dfc_images, pixel_roi, bright_threshold):
                         ts = int(float(ts_part) * 1e9)
                     except Exception:
                         ts = 0
-                timestamps.append([ts, avg_brightness])
+                timestamps.append([ts, brightness_value])
+                if len(timestamps) <= 5:
+                    print(f"[hit] {file}: px=({x},{y}) val={brightness_value}, ts_ns={ts}")
 
     print(f"Processed frames {start_frame} to {end_frame}")
+    print(f"[summary] LED hits: {len(timestamps)} of {len(files)} files (threshold={bright_threshold})")
     return timestamps
 
 
