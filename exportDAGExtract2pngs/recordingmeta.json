@@ -1,0 +1,62 @@
+{
+  "name": "20260126T153926",
+  "occupants": [
+    {
+      "person_id": "JuZe11"
+    }
+  ],
+  "sensor_systems": [
+    {
+      "sensor_class": "camera commercial",
+      "sensors": [
+        {
+          "sensor_device_id": "omc_toybev3a1_image_raw_1",
+          "adtf_stream_name": "omc_toybev3a1_image_raw_1",
+          "image_orientation": "no transformation"
+        },
+        {
+          "sensor_device_id": "omc_toybev3a2_image_raw_1",
+          "adtf_stream_name": "omc_toybev3a2_image_raw_1",
+          "image_orientation": "no transformation"
+        },
+        {
+          "sensor_device_id": "omc_toybev3ohc_image_raw_1",
+          "adtf_stream_name": "omc_toybev3ohc_image_raw_1",
+          "image_orientation": "no transformation"
+        },
+        {
+          "sensor_device_id": "AlviumG5291m_Mac000A47011485Ser03811_2026",
+          "adtf_stream_name": "alvium_driver_lower_apillar_image_ir_1",
+          "image_orientation": "no transformation"
+        },
+        {
+          "sensor_device_id": "AlviumG5291m_Mac000A472FB33FSer08H25_2026",
+          "adtf_stream_name": "alvium_driver_upper_apillar_image_ir_1",
+          "image_orientation": "no transformation"
+        },
+        {
+          "sensor_device_id": "AlviumG5291m_Mac000A47189A8DSer06H6C_2026",
+          "adtf_stream_name": "alvium_under_mirror_image_ir_1",
+          "image_orientation": "no transformation"
+        },
+        {
+          "sensor_device_id": "AlviumG5291m_Mac000A47054609Ser08H23_2026",
+          "adtf_stream_name": "alvium_codriver_upper_apillar_image_ir_1",
+          "image_orientation": "no transformation"
+        },
+        {
+          "sensor_device_id": "AlviumG5291m_Mac000A471D62B8Ser06H68_2026",
+          "adtf_stream_name": "alvium_codriver_lower_apillar_image_ir_1",
+          "image_orientation": "no transformation"
+        },
+        {
+          "sensor_device_id": "AlviumG5291m_Mac000A47213657Ser08H27_2026",
+          "adtf_stream_name": "alvium_over_dashboard_image_ir_1",
+          "image_orientation": "no transformation"
+        }
+      ],
+      "ecu": null,
+      "pc": null
+    }
+  ]
+}

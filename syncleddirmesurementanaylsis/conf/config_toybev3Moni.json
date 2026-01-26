@@ -1,8 +1,8 @@
 {
 	"toybev3ohc":{
 		"rel_path":"toybev3ohc",
-		"pixel_x" : 1505,
-		"pixel_y" : 559,
+		"pixel_x" : 1513,
+		"pixel_y" : 562,
 		"brightness": 200,
 		"type":"image",
 		"ref":true
@@ -17,6 +17,22 @@
 	},
 	"toybev3a2":{
 		"rel_path":"toybev3a2",
+		"pixel_x" : 1250,
+		"pixel_y" : 1106,
+		"brightness": 200,
+		"type":"image",
+		"ref":false
+	},
+	"alvium_driver_lower_apillar":{
+		"rel_path":"alvium_driver_lower_apillar",
+		"pixel_x" : 1250,
+		"pixel_y" : 1106,
+		"brightness": 200,
+		"type":"image",
+		"ref":false
+	},
+	"alvium_driver_upper_apilla":{
+		"rel_path":"alvium_driver_upper_apilla",
 		"pixel_x" : 1250,
 		"pixel_y" : 1106,
 		"brightness": 200,

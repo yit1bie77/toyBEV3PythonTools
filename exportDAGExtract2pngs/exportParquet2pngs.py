@@ -5,7 +5,10 @@ from typing import Optional
 # Set this to the parquet file name placed in this folder.
 # If left as None, the script will auto-detect the first .parquet file here.
 #ohc/a1/a2
-PARQUET_FILE = r"\\abtvdfs2.de.bosch.com\ismdfs\ilm\abt\IMS\Platform\30_Pretest\toyotaBEV3\SyncLEDDir\extracted\sequence_id=20260122T181901"  # Can be a folder (scan recursively) or a single .parquet path
+PARQUET_FILE = r"\\abtvdfs2.de.bosch.com\ismdfs\ilm\abt\IMS\Platform\30_Pretest\toyotaBEV3\SyncLEDDir\20260126\Data\sequence_id=20260126T153926"  # Can be a folder (scan recursively) or a single .parquet path
+# Set to a folder name like "PNGs" to create it under the PARQUET_FILE scan root,
+# or set to an absolute path to write there directly.
+ExportPNG_folder = "PNGs"
 # Number of rows to preview; set to 0 to avoid printing any data
 HEAD_N = 0
 # Analyze the first row's data payload without dumping large content
@@ -40,14 +43,36 @@ def _iter_parquet_files(path: str):
 
 
 def _export_subfolder_name(parquet_filename: str) -> str:
-	"""Return subfolder name derived from parquet filename: take the part between first '_' and second '_'.
-	Example: 'omc_toybev3a1_image_raw_1.snappy.parquet' -> 'toybev3a1'. Fallback to 'exports'.
+	"""Derive export subfolder name from parquet filename.
+	- Toyota cameras (second token starts with 'toy'): keep current convention — use the part between the first and second '_'.
+	- Alvium (or files with richer prefixes): use everything before the 'image' token, i.e., join tokens from the start up to (but not including) 'image'.
+	  This captures multi-part camera identifiers like 'alvium_driver_upper_apillar'.
+	Falls back to 'exports' if not parsable.
 	"""
 	base = os.path.basename(parquet_filename)
 	parts = base.split("_")
-	if len(parts) >= 2 and parts[1]:
+	if len(parts) < 2:
+		return "exports"
+
+	second = parts[1].lower()
+	# If explicitly a Toyota-style name (e.g., 'toybev3a1'), keep using parts[1]
+	if second.startswith("toy"):
 		return parts[1]
-	return "exports"
+
+	# Otherwise, if the filename contains an 'image_*' segment, join everything before 'image'
+	# Tokens typically look like: '<prefix>_<camid...>_image_<type>_<idx>.parquet'
+	# We search for the 'image' token position and join parts[0:image_idx]
+	try:
+		image_idx = next(i for i, p in enumerate(parts) if p.lower() == "image")
+		if image_idx >= 1:
+			seg = "_".join(parts[0:image_idx])
+			if seg:
+				return seg
+	except StopIteration:
+		pass
+
+	# Fallback to the second token
+	return parts[1] if parts[1] else "exports"
 
 
 
@@ -324,6 +349,17 @@ def main():
 		print(f"Error: Path not found: {start_path}", file=sys.stderr)
 		sys.exit(1)
 
+	# Determine base output directory for PNGs
+	if ExportPNG_folder:
+		# If absolute, use directly; else create under the scan root (folder or file's directory)
+		if os.path.isabs(str(ExportPNG_folder)):
+			export_base = ExportPNG_folder
+		else:
+			scan_root = start_path if os.path.isdir(start_path) else os.path.dirname(start_path)
+			export_base = os.path.join(scan_root, str(ExportPNG_folder))
+	else:
+		export_base = None
+
 	# Iterate all parquet files
 	files = list(_iter_parquet_files(start_path))
 	if not files:
@@ -362,9 +398,10 @@ def main():
 
 		if EXPORT_FRAMES:
 			print()
-			# Save under '<parquet_dir>/<segment>' where segment is between first '_' and second '_'
+			# Save under '<ExportPNG_folder>/<segment>' based on camera naming convention
 			segment = _export_subfolder_name(path)
-			out_folder = os.path.join(os.path.dirname(path), segment)
+			base_out = export_base if export_base else os.path.dirname(path)
+			out_folder = os.path.join(base_out, segment)
 			print(f"Exporting images to: {out_folder}")
 			_export_frames_pyarrow(pf, out_folder, EXPORT_LIMIT)
 
